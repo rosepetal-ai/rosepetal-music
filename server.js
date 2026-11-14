@@ -1,6 +1,7 @@
 // Reproductor de Rosepetal Music para DJ Claude: sirve la página, los samples y el relé de DJ Claude.
 // Uso: node server.js [puerto] [puertoDJClaude]
-// Escucha en 127.0.0.1 y en la red local (192.168.x.x); con HOST=0.0.0.0 (o una lista separada por comas) se cambia.
+// Escucha en 127.0.0.1, en la red local (192.168.x.x) y en Tailscale (100.64–100.127.x.x, p. ej. rosepetal-ws-pere-laptop);
+// con HOST=0.0.0.0 (o una lista separada por comas) se cambia.
 const http = require('node:http');
 const https = require('node:https');
 const net = require('node:net');
@@ -157,12 +158,13 @@ function handle(req, res) {
       res.writeHead(200, { 'content-type': MIME['.json'] });
       return res.end(JSON.stringify(list, null, 2));
     }
-    // Renders offline (public/render.html) y comparaciones A/B, en renders/ (solo desde este equipo; git no lo sube):
-    //   POST /render-save?name=11/v0/bateria.wav  · guarda el cuerpo en renders/11/v0/bateria.wav
-    //   GET  /renders/11/ab/index.html             · sirve lo que haya en renders/
+    // Renders offline (public/render.html) y comparaciones A/B, en renders/ (git no lo sube):
+    //   POST /render-save?name=11/v0/bateria.wav  · guarda el cuerpo en renders/11/v0/bateria.wav (solo desde este equipo)
+    //   GET  /renders/11/ab/index.html             · sirve lo que haya en renders/ (desde este equipo o por Tailscale)
     if (url.pathname === '/render-save' || url.pathname.startsWith('/renders/')) {
-      if (!isLoopback(req.socket.remoteAddress)) { res.writeHead(403); return res.end(); }
       const save = url.pathname === '/render-save';
+      const from = req.socket.remoteAddress;
+      if (!(isLoopback(from) || (!save && isTailnet(from)))) { res.writeHead(403); return res.end(); }
       if (save !== (req.method === 'POST')) { res.writeHead(405); return res.end(); }
       let rel = save ? (url.searchParams.get('name') || '') : decodeURIComponent(url.pathname.slice('/renders/'.length));
       if (!save && (rel === '' || rel.endsWith('/'))) rel += 'index.html';
@@ -221,8 +223,10 @@ function handle(req, res) {
 // en un contexto seguro y http://192.168.x.x no lo es. El certificado (cert/) es local y autofirmado:
 // el navegador avisará la primera vez y hay que aceptar el aviso.
 const isLoopback = a => /^(127\.|::1$|::ffff:127\.)/.test(a || '');
+// Tailscale reparte direcciones de 100.64.0.0/10 (100.64.x.x a 100.127.x.x)
+const isTailnet = a => /^(::ffff:)?100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(a || '');
 const lanIPs = () => Object.values(os.networkInterfaces()).flat()
-  .filter(a => a && a.family === 'IPv4' && !a.internal && a.address.startsWith('192.168.')).map(a => a.address);
+  .filter(a => a && a.family === 'IPv4' && !a.internal && (a.address.startsWith('192.168.') || isTailnet(a.address))).map(a => a.address);
 const HOSTS = process.env.HOST ? process.env.HOST.split(',').map(h => h.trim()).filter(Boolean) : ['127.0.0.1', ...lanIPs()];
 let tlsOpts = null;
 try { tlsOpts = { key: fs.readFileSync(path.join(__dirname, 'cert', 'key.pem')), cert: fs.readFileSync(path.join(__dirname, 'cert', 'cert.pem')) }; } catch {}
@@ -426,6 +430,6 @@ for (const host of HOSTS) {
     .listen(PORT, host, () => {
       console.log(isLoopback(host)
         ? `Rosepetal Music en http://${host}:${PORT}  (relé de DJ Claude en /dj: busca su puerto solo)`
-        : `  red local: ${tlsOpts ? 'https' : 'http'}://${host}:${PORT}${tlsOpts ? '  (certificado local: acepta el aviso del navegador la primera vez)' : ''}`);
+        : `  ${isTailnet(host) ? 'Tailscale' : 'red local'}: ${tlsOpts ? 'https' : 'http'}://${host}:${PORT}${tlsOpts ? '  (certificado local: acepta el aviso del navegador la primera vez)' : ''}`);
     });
 }
