@@ -17,7 +17,7 @@
 //   3:10  cierre  (8)   se va vaciando hasta dejar el motivo, la lluvia y la cinta
 //
 // Instrumentos: piano `steinway` y salterio de arco `psalterio` (VCSL, CC0) · pad, cuerdas y bajo con supersaw · guitarra
-// en armónicos (triángulo con FM) · bombo, caja, aro, timbal, lluvia, chimenea y campanas de viento (SFXMint, CC0) ·
+// en armónicos (triángulo con FM) · bombo, caja, aro, timbal, lluvia y campanas de viento (SFXMint, CC0) ·
 // charles, maraca y soplido de cinta con ruido. Todo está en el repositorio. Una sola reverb (canal 2, tamaño 4).
 // 55 notas por compás como mucho. Cada capa lleva .tag('nombre') para renderizarla sola (render-lote.html).
 
@@ -147,12 +147,8 @@ stack(
   form(silence, silence, s("<~!15 [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ x x]>"), silence, silence, silence)
     .s("sfx_acoustic_drum_kit_floor_tom_01").lpf(2000).orbit(2).room(0.4).size(4).gain(0.25).tag('timbal'),
 
-  // ── Texturas: soplido de cinta, crepitar, grano de campanas y lluvia ──
+  // ── Texturas: soplido de cinta, grano de campanas y lluvia ──
   s("pink").attack(1.2).sustain(1).release(1.5).hpf(1500).lpf(8000).gain(0.012).tag('cinta'),
-  form(s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.6), s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.75),
-       s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.75), s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.5),
-       s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.75), s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.5))
-    .hpf(1500).lpf(6000).pan(rand.range(0.3, 0.7)).gain(0.12).tag('crepitar'),   // muy por debajo: los chasquidos del sample son fuertes
   s("sfx_wind_chimes_settle_01").chop(16).degradeBy(0.88).speed("<0.42 0.42 0.84 0.42>").lpf(3500)
     .pan(rand).orbit(2).room(0.7).size(4).gain(0.12).tag('grano'),
   form(s("sfx_ambience_rain_21").chop(4), silence, silence, s("sfx_ambience_rain_21").chop(4), silence, s("sfx_ambience_rain_21").chop(4))
