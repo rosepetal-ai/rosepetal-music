@@ -1,0 +1,204 @@
+// Rosepetal Music · 14 · Polvo en la luz
+// Pieza nueva con la paleta y la complejidad de la 11 («Belleza callada»), en otro tono y otro tempo.
+// Trip-hop atmosférico y minimalista con downtempo, ambient experimental y post-rock etéreo: íntimo, melancólico,
+// misterioso y contemplativo. Breakbeat suave con huecos (cada ocho compases la batería calla medio compás), bajo
+// grave y cálido, un motivo de piano escaso en corcheas con puntillo sobre acordes ambiguos (add9, maj7, sus, sin
+// tercera), texturas granulares y cinta gastada. Los patrones se repiten y cambian detalles pequeños: un golpe que
+// se adelanta, una nota, el filtro del piano, que se abre y se cierra de sección en sección.
+//   76 BPM, Do# menor (modal), compás de 3,158 s, 76 compases, 4 min justos:
+//   0:00  intro   (8)   Do#m9 | Do#m9 | La maj7 | La maj7 | Do#m9 | Do#m9 | Fa#7sus4 | Fa#7sus4 — lluvia, cinta y el piano
+//                       a solas; el bajo asoma en el 5 y el bombo en el 7
+//   0:25  A       (16)  bucle Do#m9 | La maj7 | Mi add9/Sol# | Fa#7sus4 (el bajo baja Do#–La–Sol#–Fa#) — breakbeat con aro;
+//                       el charles y el motivo («Sol#–Mi–Re#») entran en el compás 5, la caja en el 9
+//   1:16  B       (16)  bucle Mi maj7 | Si sus | Do#m11 | La add9 — el motivo sube a Si5, entran las cuerdas y la guitarra
+//                       en notas hinchadas
+//   2:06  pausa   (8)   Fa#m9 | Fa#m9 | Re maj7 | Re maj7 | La maj7 | La maj7 | Sol#7sus4 | Sol#7sus4 — sin batería (un
+//                       latido de bombo cada dos compases); el Re natural oscurece; el bajo vuelve en el 3
+//   2:32  claro   (12)  el bucle de B con todo el grupo: guitarra en trémolo que crece, trompa, maraca; el momento
+//                       más abierto, sin dejar de ser contenido
+//   3:09  A3      (8)   vuelve el bucle de A, con aro y charles a medias
+//   3:35  coda    (8)   se vacía hasta el piano, la lluvia y la cinta; acaba en Do# sin tercera
+//
+// Instrumentos: piano `steinway` y salterio de arco `psalterio` (VCSL, CC0) · pad, cuerdas y bajo con supersaw · guitarra
+// (triángulo con FM) · trompa (sierra con vibrato) · bombo, caja, aro, platillo, lluvia, chimenea, campanas de viento y
+// acorde de piano troceado (SFXMint, CC0) · charles, maraca, soplido de cinta y tics con ruido y triángulo. Todo está en
+// el repositorio. Una sola reverb (canal 2, tamaño 4), sin eco. 55 notas por compás como mucho.
+// Cada capa lleva .tag('nombre') (no cambia el sonido) para renderizarla sola con render-lote.html.
+
+const form = (intro, a, b, pausa, claro, a3, coda) =>
+  arrange([8, intro], [16, a], [16, b], [8, pausa], [12, claro], [8, a3], [8, coda]);
+// Compases escritos como textos de JavaScript (comillas simples) y unidos en una secuencia «<…>»
+const sec = (...compases) => note('<' + compases.flat().join(' ') + '>');
+
+// ── Armonía: cuatro notas por acorde, de grave a agudo ──
+const ACORDES = {
+  Csm9: '[c#3,g#3,d#4,e4]', Amaj7: '[a2,g#3,c#4,e4]', EaddG: '[g#2,f#3,b3,e4]', Fs7sus: '[f#2,e3,b3,c#4]',
+  Emaj7: '[e3,b3,d#4,g#4]', Bsus: '[b2,f#3,c#4,e4]', Csm11: '[c#3,b3,e4,f#4]', Aadd9: '[a2,e3,b3,c#4]',
+  Fsm9: '[f#3,a3,c#4,g#4]', Dmaj7: '[d3,a3,c#4,f#4]', Gs7sus: '[g#2,f#3,c#4,d#4]', Cssus: '[c#3,g#3,d#4,g#4]',
+};
+const BUCLE_A = 'Csm9 Amaj7 EaddG Fs7sus', BUCLE_B = 'Emaj7 Bsus Csm11 Aadd9';
+const PROG = {
+  intro: 'Csm9 Csm9 Amaj7 Amaj7 Csm9 Csm9 Fs7sus Fs7sus',
+  a: [BUCLE_A, BUCLE_A, BUCLE_A, BUCLE_A].join(' '),
+  b: [BUCLE_B, BUCLE_B, BUCLE_B, BUCLE_B].join(' '),
+  pausa: 'Fsm9 Fsm9 Dmaj7 Dmaj7 Amaj7 Amaj7 Gs7sus Gs7sus',
+  claro: [BUCLE_B, BUCLE_B, BUCLE_B].join(' '),
+  a3: [BUCLE_A, BUCLE_A].join(' '),
+  coda: 'Csm9 Amaj7 EaddG Fs7sus Csm9 Amaj7 Cssus Cssus',
+};
+// Voces: el piano toca las cuatro notas; el pad, las tres de arriba; las cuerdas, la segunda y la cuarta una octava más arriba
+const notas = c => c.slice(1, -1).split(',');
+const completo = c => c;
+const sinBajo = c => '[' + notas(c).slice(1).join(',') + ']';
+const abiertas = c => '[' + [notas(c)[1], notas(c)[3]].map(n => n.replace(/\d$/, d => +d + 1)).join(',') + ']';
+const harm = (seccion, voz = completo) => sec(PROG[seccion].split(' ').map(n => voz(ACORDES[n])));
+
+// ── Piano: arpegio en corcheas con puntillo (3+3+3+3+2+2 semicorcheas); 0–3 = nota del acorde, «~» = silencio.
+//    El cuarto compás de cada grupo deja el final vacío ──
+const arpIntro = "<[0 ~ ~ 2 ~ ~ ~ ~ ~ 3 ~ ~ ~ ~ ~ ~] [0 ~ ~ ~ ~ ~ 1 ~ ~ ~ ~ ~ 2 ~ ~ ~]>";
+const arpA = "<[0 ~ ~ 2 ~ ~ 1 ~ ~ 3 ~ ~ 2 ~ 1 ~]!3 [0 ~ ~ 2 ~ ~ 1 ~ ~ 3 ~ ~ ~ ~ ~ ~]>";
+const arpB = "<[0 ~ ~ 2 ~ ~ 3 ~ ~ 1 ~ ~ 2 ~ 3 ~]!3 [0 ~ ~ 2 ~ ~ 3 ~ ~ 1 ~ ~ ~ ~ ~ ~]>";
+const arpPausa = "<[~ ~ ~ 2 ~ ~ ~ ~ ~ 3 ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ 1 ~ ~ ~ ~ ~ ~ ~ ~ ~]>";
+const arpClaro = "<[0 ~ ~ 2 ~ ~ 3 ~ ~ 1 ~ 0 2 ~ 3 ~] [0 ~ ~ 2 ~ ~ 3 ~ ~ 1 ~ ~ 2 ~ 3 ~]>";
+const arpA3 = "<[0 ~ ~ 2 ~ ~ 1 ~ ~ 3 ~ ~ 2 ~ 1 ~] [0 ~ ~ 2 ~ ~ 1 ~ ~ 3 ~ ~ ~ ~ ~ ~]>";
+
+// ── Piano: el motivo, tres notas que caen en corcheas con puntillo (compases de 16 semicorcheas) ──
+const a1 = '[~@2 g#5@3 e5@3 d#5@8]', a2 = '[~@8 b4@3 c#5@5]', a3 = '[~@2 g#5@3 f#5@3 e5@8]', a4 = '[~@6 c#5@10]';
+const a1b = '[~@2 g#5@3 e5@3 d#5@4 e5@4]', a2b = '[~@8 b4@3 c#5@3 e5@2]', a3b = '[~@2 b5@3 g#5@3 f#5@8]', a4b = '[~@4 e5@4 c#5@8]';
+const b1 = '[~@2 b5@3 g#5@3 d#5@8]', b2 = '[~@8 f#5@3 e5@5]', b3 = '[~@2 b5@3 g#5@3 e5@4 f#5@4]', b4 = '[c#5@12 ~@4]';
+const b1b = '[~@2 b5@3 c#6@3 b5@8]', b2b = '[~@4 f#5@4 g#5@3 f#5@5]', b3b = '[~@2 e6@3 b5@3 g#5@8]', b4b = '[~@8 a5@2 g#5@2 e5@4]';
+const melA = sec('~', '~', '~', '~', a1, a2, a3, a4, a1b, a2b, a3b, a4b, a1, a2, a3, '~');
+const melB = sec(b1, b2, b3, b4, b1b, b2b, b3b, b4b, b1, b2, b3, b4, b1b, b2b, b3b, '~');
+const melPausa = sec('[~@8 a5@8]', '~', '[~@2 f#5@3 e5@3 c#5@8]', '~', '[~@8 g#5@8]', '~', '[~@2 d#5@3 c#5@11]', '~');
+const melClaro = sec(b1, b2, b3, b4, b1b, b2b, b3b, b4b, b1, b2, b3b, '~');
+const melA3 = sec(a1, a2, a3, a4, a1b, a2b, a3, '~');
+const melCoda = sec(a1, a2, '[~@2 g#5@3 f#5@11]', '~', '[~@2 g#5@3 e5@3 d#5@8]', '~', '~', '~');
+
+// ── Bajo: la fundamental, grave y sostenida. R = la nota del compás, N = la del siguiente, adelantada a la última
+//    semicorchea. Los patrones van con comillas simples: son textos ──
+const ritmo = (raices, patron, siguiente) => {
+  const r = raices.split(' ');
+  return r.map((x, i) => patron.replace(/R/g, x).replace(/N/g, i + 1 < r.length ? r[i + 1] : (siguiente || r[0])));
+};
+const SOSTIENE = '[R@15 N]', HUECO = '[R@6 ~@4 R@5 N]', LATE = '[R@10 R@5 N]', PULSO = '[R@6 R@4 R@5 N]';
+const RA = 'c#2 a1 g#1 f#1', RB = 'e1 b1 c#2 a1';
+const bajoIntro = sec('~', '~', '~', '~', 'c#2', 'c#2', 'f#1', 'f#1');
+const bajoA = sec(ritmo(RA + ' ' + RA, SOSTIENE, 'c#2'), ritmo(RA + ' ' + RA, HUECO, 'e1'));
+const bajoB = sec(ritmo(RB + ' ' + RB, LATE, 'e1'), ritmo(RB + ' ' + RB, PULSO, 'e1').slice(0, 7), '[a1@8 ~@8]');
+const bajoPausa = sec('~', '~', 'd2', 'd2', 'a1', 'a1', 'g#1', '[g#1@12 ~@4]');
+const bajoClaro = sec(ritmo(RB + ' ' + RB + ' ' + RB, PULSO, 'e1').slice(0, 11), '[a1@8 ~@8]');
+const bajoA3 = sec(ritmo(RA + ' ' + RA, SOSTIENE, 'c#2'));
+const bajoCoda = sec('c#2', 'a1', 'g#1', '~', 'c#2', '~', '~', '~');
+const legato = p => p.attack(0.01).decay(0.4).sustain(0.75).release(0.3);
+
+// ── Cuerdas: una nota larga cada dos compases en el salterio ──
+const salB = note("<g#4 ~ f#4 ~ e4 ~ c#5 ~ g#4 ~ f#4 ~ g#4 ~ b4 ~>");
+const salPausa = note("<a4 ~ f#4 ~ e4 ~ d#4 ~>");
+const salClaro = note("<b4 ~ c#5 ~ e5 ~ d#5 ~ c#5 ~ b4 ~>");
+
+// ── Guitarra: en B, dos notas que se hinchan cada dos compases; en el claro, trémolo en corcheas ──
+const guiB = note("<~ [~@8 [f#4,b4]@8] ~ [~@8 [e4,b4]@8]>");
+const guiClaro = note("<b4 b4 g#4 a4 b4 c#5 e5 c#5 b4 b4 g#4 [e4 ~]>").struct("x*8");
+
+// ── Trompa: una nota larga por compás en el claro ──
+const trompa = note("<e4 f#4 g#4 e4 e4 f#4 g#4 a4 g#4 f#4 e4 ~>");
+
+// ── Batería: breakbeat suave; el cuarto compás de cada grupo mueve un golpe y cada ocho hay medio compás de silencio ──
+const bomboA = s("<[x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~]!3 [x ~ ~ ~ ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~]>");
+const bomboB = s("<[x ~ ~ ~ ~ ~ x ~ ~ ~ x ~ ~ ~ ~ ~]!3 [x ~ ~ x ~ ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~]>");
+const caja = s("<[~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~]!3 [~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ x ~ ~ ~ ~]>");
+const fantasma = s("<[~ ~ ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x] [~ ~ ~ ~ ~ ~ ~ x ~ x ~ ~ ~ ~ ~ ~] ~>");
+const aro = s("<[~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~]!3 [~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ x ~ ~ ~ ~]>");
+const charles = s("<[x x x x x x x x] [x x ~ x x x x x] [x x x x x ~ x x] [x x x x ~ x ~ ~]>");
+const acentos = "[0.8 1 0.9 1 0.85 1 0.9 1]";
+const abierto = s("<~ ~ ~ [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~]>");
+const maraca = s("white*8").late(1 / 16);       // a contratiempo de semicorchea
+const HUECO8 = "<1!7 [1 0]>", HUECO12 = "<1!11 [1 0]>";   // medio compás de silencio al final de cada 8 (o de los 12)
+
+stack(
+  // Piano: arpegio, muy apagado, con vaivén de cinta (vib lento) y un pelo de retraso al azar. El filtro se abre y se
+  // cierra con las secciones
+  form(harm('intro').arp(arpIntro).gain(0.28).lpf(900), harm('a').arp(arpA).gain(0.17).lpf(1000), harm('b').arp(arpB).gain(0.17).lpf(1200),
+       harm('pausa').arp(arpPausa).gain(0.25).lpf(900), harm('claro').arp(arpClaro).gain(0.18).lpf(1500),
+       harm('a3').arp(arpA3).gain(0.18).lpf(1100), harm('coda').arp(arpIntro).gain(0.25).lpf(800))
+    .s("steinway").velocity("[0.34 0.27 0.3 0.27]*4").ftype('24db').vib(0.3).vibmod(0.05)
+    .nudge(perlin.range(0, 0.012)).orbit(2).room(0.5).size(4).pan(0.45).tag('piano_arpegio'),
+  // Piano: el motivo
+  form(silence, melA.gain(0.2).lpf(1500), melB.gain(0.21).lpf(1700), melPausa.gain(0.28).lpf(1400), melClaro.gain(0.23).lpf(2000),
+       melA3.gain(0.21).lpf(1500), melCoda.gain(0.28).lpf(1300))
+    .s("steinway").velocity(0.36).ftype('24db').vib(0.3).vibmod(0.05)
+    .nudge(perlin.range(0, 0.018)).orbit(2).room(0.55).size(4).pan(0.55).tag('piano_motivo'),
+
+  // Pad: supersaw abierto en estéreo con las tres notas de arriba de cada acorde, de fondo
+  form(harm('intro', sinBajo).velocity(0.6), harm('a', sinBajo).velocity(0.8), harm('b', sinBajo).velocity(1),
+       harm('pausa', sinBajo).velocity(0.7), harm('claro', sinBajo).velocity(1.1), harm('a3', sinBajo).velocity(0.8), harm('coda', sinBajo).velocity(0.55))
+    .s("supersaw").unison(4).detune(0.12).spread(1).attack(0.8).sustain(1).release(2).lpf(1500)
+    .orbit(2).room(0.45).size(4).gain(0.075).tag('pad'),
+  // Cuerdas: dos notas abiertas en supersaw (B, la pausa y el claro) y la nota larga del salterio
+  form(silence, silence, harm('b', abiertas).velocity(0.8), harm('pausa', abiertas).velocity(0.6), harm('claro', abiertas), silence, silence)
+    .s("supersaw").unison(3).detune(0.15).spread(1).attack(1).sustain(1).release(2).lpf(1300).vib(4.5).vibmod(0.06)
+    .orbit(2).room(0.55).size(4).gain(0.022).tag('cuerdas_pad'),
+  form(silence, silence, salB, salPausa, salClaro, silence, silence)
+    .s("psalterio").clip(1).attack(0.6).release(2).hpf(250).lpf(2000).orbit(2).room(0.6).size(4).pan(0.5).gain(0.1).tag('cuerdas'),
+
+  // Guitarra (triángulo con FM), a la izquierda y con mucha sala: notas hinchadas en B y trémolo que crece en el claro
+  form(silence, silence, guiB.attack(0.5).sustain(0.8).release(1.5).gain(0.05), silence,
+       guiClaro.attack(0.01).decay(0.3).sustain(0.2).release(0.3).gain(saw.range(0.3, 1).slow(12)).mul(gain(0.075)), silence, silence)
+    .s("triangle").fmh(2).fmi(0.35).lpf(3200).orbit(2).room(0.6).size(4).pan(0.35).tag('guitarra'),
+  // Trompa: sierra apagada con vibrato, a la derecha
+  form(silence, silence, silence, silence, trompa, silence, silence)
+    .s("sawtooth").attack(0.6).sustain(0.85).release(0.9).lpf(1400).vib(5).vibmod(0.08).orbit(2).room(0.5).size(4).pan(0.6).gain(0.035).tag('trompa'),
+
+  // Bajo: supersaw muy filtrado (24 dB/oct a 200 Hz), grave y cálido
+  form(legato(bajoIntro).velocity(0.5), legato(bajoA), legato(bajoB), legato(bajoPausa).velocity(0.6), legato(bajoClaro),
+       legato(bajoA3).velocity(0.9), legato(bajoCoda).velocity(0.6))
+    .s("supersaw").unison(2).detune(0.08).spread(0.5).ftype('24db').lpf(200).gain(0.34).tag('bajo'),
+
+  // ── Batería (SFXMint), en la misma sala que el resto ──
+  form(s("<~ ~ ~ ~ ~ ~ [x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~]>").velocity(0.5), bomboA.mask(HUECO8), bomboB.mask(HUECO8),
+       s("<x ~ x ~ x ~ x ~>").velocity(0.45), bomboB.mask(HUECO12), bomboA, s("<x ~ ~ ~ x ~ ~ ~>").velocity(0.5))
+    .s("sfx_acoustic_drum_kit_kick_01").lpf(800).orbit(2).room(0.05).size(4).gain(0.6).tag('bombo'),
+  form(silence, caja.mask("<0!8 1!7 [1 0]>"), caja.mask(HUECO8), silence, caja.mask(HUECO12), silence, silence)
+    .s("sfx_acoustic_drum_kit_snare_01").lpf(9000).hpf(180).orbit(2).room(0.3).size(4).gain(0.45).tag('caja'),
+  form(silence, fantasma.mask("<0!8 1!8>"), fantasma, silence, fantasma, silence, silence)
+    .s("sfx_acoustic_drum_kit_snare_01").lpf(6000).hpf(250).orbit(2).room(0.3).size(4).gain(0.13).tag('caja_ghost'),
+  // aro: en lugar de la caja al principio de A, al final de la pausa y en A3
+  form(silence, aro.mask("<1!7 [1 0] 0!8>"), silence,
+       s("<~!6 [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~] [~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~]>"), silence, aro, silence)
+    .s("sfx_acoustic_drum_kit_snare_cross_stick_01").lpf(4000).orbit(2).room(0.25).size(4).gain(0.3).tag('aro'),
+  form(silence, charles.mask("<0!4 1!3 [1 0] 1!7 [1 0]>").gain(acentos).mul(gain(0.055)), charles.mask(HUECO8).gain(acentos).mul(gain(0.06)),
+       silence, s("x*4").mask(HUECO12).gain(0.06), s("<[x ~ x ~ x ~ x ~] [x ~ x ~ x ~ ~ ~]>").gain(0.05), silence)
+    .s("white").decay("<0.03 0.035 0.03 0.045>").sustain(0).hpf(7000).nudge("[0 0.018]*4").pan(0.45).orbit(2).room(0.15).size(4).tag('charles'),
+  form(silence, silence, abierto, silence, abierto, silence, silence)
+    .s("white").decay(0.22).sustain(0).hpf(6000).pan(0.4).orbit(2).room(0.2).size(4).gain(0.05).tag('charles_abierto'),
+  // maraca de ruido con cuerpo desde ~1 kHz, solo en el claro: toma el relevo del charles
+  form(silence, silence, silence, silence, maraca.mask(HUECO12).gain("[0.7 1]*4").mul(gain(0.028)), silence, silence)
+    .decay(0.04).sustain(0).hpf(1200).lpf(9000).pan(0.6).orbit(2).room(0.2).size(4).tag('maraca'),
+  // platillo: uno, suave, al empezar el claro
+  form(silence, silence, silence, silence, s("<x ~!11>"), silence, silence)
+    .s("sfx_acoustic_drum_kit_crash_01").hpf(400).lpf(6000).pan(0.42).orbit(2).room(0.3).size(4).gain(0.15).tag('platillo'),
+
+  // ── Texturas: soplido de cinta, crepitar, grano de campanas y de piano, lluvia y tics ──
+  s("pink").attack(1.2).sustain(1).release(1.5).hpf(1500).lpf(8000).gain(0.015).tag('cinta'),
+  // crepitar: muy por debajo, que los chasquidos del sample son fuertes; más presente donde no hay batería
+  form(s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.6), s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.75),
+       s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.75), s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.5),
+       s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.75), s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.7),
+       s("sfx_ambience_fireplace_42").chop(8).degradeBy(0.5))
+    .hpf(1500).lpf(6000).pan(rand.range(0.3, 0.7)).gain(0.15).tag('crepitar'),
+  // grano: campanas de viento troceadas, al azar, bajadas 13 semitonos (su nota más fuerte, Fa, cae en Mi; casi todas
+  // las demás quedan en la escala) y, un compás de cada cuatro, solo uno
+  s("sfx_wind_chimes_settle_01").chop(16).degradeBy(0.88).speed("<0.472 0.472 0.944 0.472>").lpf(3500)
+    .pan(rand).orbit(2).room(0.7).size(4).gain(0.15).tag('grano'),
+  // grano de piano: un acorde de Do mayor troceado y subido a Mi, con ataque lento, donde hay más aire
+  form(s("sfx_piano_major_chord_01").chop(8).degradeBy(0.75), s("sfx_piano_major_chord_01").chop(8).degradeBy(0.9), silence,
+       s("sfx_piano_major_chord_01").chop(8).degradeBy(0.7), silence, s("sfx_piano_major_chord_01").chop(8).degradeBy(0.88),
+       s("sfx_piano_major_chord_01").chop(8).degradeBy(0.75))
+    .speed(1.26).attack(0.12).release(0.3).lpf(1500).pan(rand.range(0.25, 0.75)).orbit(2).room(0.7).size(4).gain(0.05).tag('grano_piano'),
+  form(s("sfx_ambience_rain_21").chop(4), silence, silence, s("sfx_ambience_rain_21").chop(4), silence, silence, s("sfx_ambience_rain_21").chop(4))
+    .hpf(300).lpf(1800).gain(0.075).tag('lluvia'),
+  // tics: detalles electrónicos imperfectos, uno de vez en cuando
+  form(silence, note("<c#7 g#7 e7 b6>").struct("x*16").degradeBy(0.94), note("<c#7 g#7 e7 b6>").struct("x*16").degradeBy(0.94), silence,
+       note("<e7 b6 g#7 c#7>").struct("x*16").degradeBy(0.92), note("<c#7 g#7 e7 b6>").struct("x*16").degradeBy(0.95), silence)
+    .s("triangle").decay(0.02).sustain(0).hpf(3000).pan(rand).orbit(2).room(0.3).size(4).gain(0.09).tag('tics')
+).cpm(76 / 4)
