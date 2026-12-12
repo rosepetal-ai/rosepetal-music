@@ -85,3 +85,11 @@ La variable `SAMPLES_DIRS` cambia las carpetas de samples (separadas por `;`). P
 - **Analizar una canción de referencia** (tempo, compases, acordes, notas, secciones y timbre a partir de sus pistas separadas): [tools/analisis](tools/analisis/README.md). Usa librosa, Essentia y Basic Pitch en WSL.
 - **Comparar una pieza con su referencia, instrumento a instrumento:** `public/render-lote.html` renderiza cada capa de la pieza (marcada con `.tag('nombre')`) sin tiempo real, y `tools/analisis/06_comparar.py` y `07_ab.py` dan un informe por compás y una página de escucha A/B en `http://127.0.0.1:8091/renders/…` (ver [tools/analisis](tools/analisis/README.md)).
 - **Preparar las texturas de Dronny Darko** de la pieza 10: `tools/prep-dronny-darko.js` (instrucciones en su cabecera).
+
+## Licencia
+
+Copyright (C) 2026 Rosepetal.
+
+El código de este repositorio (el servidor, las páginas, las herramientas y las piezas `.strudel`) es software libre: se puede redistribuir y modificar bajo los términos de la [GNU Affero General Public License](LICENSE), versión 3 o cualquier versión posterior. Es la licencia de [Strudel](https://strudel.cc), sobre el que funciona. Se distribuye sin ninguna garantía; los detalles están en la licencia.
+
+Los samples son CC0 y no llevan esta licencia: ver [SOUNDS.md](SOUNDS.md).
